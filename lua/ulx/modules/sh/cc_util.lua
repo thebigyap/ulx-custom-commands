@@ -544,7 +544,7 @@ function ulx.ip(calling_ply, target_ply)
 	calling_ply:SendLua([[SetClipboardText("]] .. tostring(string.sub(ip, 1, string.len(ip) - 6)) .. [[")]])
 	ulx.fancyLogAdmin(calling_ply, true, "#A copied the IP of #T", target_ply)
 end
-local ip = ulx.command("Utility", "ulx ip", ulx.ip, "!copyip", true)
+local ip = ulx.command("Utility", "ulx ip", ulx.ip, {"!copyip", "!ip"}, true)
 ip:addParam{type = ULib.cmds.PlayerArg}
 ip:defaultAccess(ULib.ACCESS_SUPERADMIN)
 ip:help("Copies a player's IP address.")
