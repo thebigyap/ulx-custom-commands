@@ -6,6 +6,17 @@ if (SERVER) then
 	ulx.convar("votegagMinvotes", "6", _, ULib.ACCESS_SUPERADMIN)
 	ulx.convar("votemuteSuccessratio", "0.75", _, ULib.ACCESS_SUPERADMIN)
 	ulx.convar("votemuteMinvotes", "6", _, ULib.ACCESS_SUPERADMIN)
+
+	hook.Add("PlayerAuthed", "ulxcc_VoteCacheInit", function (ply)
+		local g = ply:GetPData("votegagged")
+		if (g && g != "0") then
+			ply.cc_voting_votegagged = tonumber(g)
+		end
+		local m = ply:GetPData("votemuted")
+		if (m && m != "0") then
+			ply.cc_voting_votemuted = tonumber(m)
+		end
+	end)
 end
 
 local function voteGagDone2(t, target, time, ply)
@@ -18,7 +29,7 @@ local function voteGagDone2(t, target, time, ply)
 	end
 	if (shouldGag) then
 		target:SetPData("votegagged", time)
-		target.cc_voting_votegagged = true
+		target.cc_voting_votegagged = tonumber(time)
 	end
 end
 
@@ -70,36 +81,37 @@ votegag:help("Starts a public vote gag against target.")
 if (SERVER) then
 	timer.Create("ulxcc_votingTimer", 60, 0, function ()
 		for _, v in ipairs(player.GetHumans()) do
-			local g = v:GetPData("votegagged")
-			if (g && g != (0 || "0") && !v.cc_voting_votegagged) then
-				v.cc_voting_votegagged = true
-				v:SetPData("votegagged", tonumber(g) - 1)
-			end
-			local m = v:GetPData("votemuted")
-			if (m && (m != (0 || "0"))) then
-				v:SetPData("votemuted", tonumber(v:GetPData("votemuted")) - 1)
-			end
-			timer.Simple(0, function ()
-				if (IsValid(v) && v:GetPData("votegagged") == (0 || "0")) then
+			if (v.cc_voting_votegagged) then
+				v.cc_voting_votegagged = v.cc_voting_votegagged - 1
+				if (v.cc_voting_votegagged <= 0) then
 					v:RemovePData("votegagged")
 					v.cc_voting_votegagged = nil
 					ULib.tsay(nil, v:Nick() .. " was auto-ungagged.")
+				else
+					v:SetPData("votegagged", v.cc_voting_votegagged)
 				end
-				if (IsValid(v) && v:GetPData("votemuted") == (0 || "0")) then
+			end
+
+			if (v.cc_voting_votemuted) then
+				v.cc_voting_votemuted = v.cc_voting_votemuted - 1
+				if (v.cc_voting_votemuted <= 0) then
 					v:RemovePData("votemuted")
+					v.cc_voting_votemuted = nil
 					ULib.tsay(nil, v:Nick() .. " was auto-unmuted.")
+				else
+					v:SetPData("votemuted", v.cc_voting_votemuted)
 				end
-			end)
+			end
 		end
 	end)
 end
 
 function ulx.unvotegag(calling_ply, target_plys)
 	for _, v in ipairs(target_plys) do
-		if (v:GetPData("votegagged") && (v:GetPData("votegagged") != (0 || "0"))) then
+		if (v.cc_voting_votegagged) then
 			v:RemovePData("votegagged")
 			v.cc_voting_votegagged = nil
-			ulx.fancyLogAdmin(calling_ply, "#A ungagged #T", target_plys)
+			ulx.fancyLogAdmin(calling_ply, "#A ungagged #T", {v})
 		else
 			ULib.tsayError(calling_ply, v:Nick() .. " is not gagged.")
 		end
@@ -128,6 +140,7 @@ local function voteMuteDone2(t, target, time, ply)
 	end
 	if (shouldMute) then
 		target:SetPData("votemuted", time)
+		target.cc_voting_votemuted = tonumber(time)
 	end
 end
 
@@ -178,9 +191,10 @@ votemute:help("Starts a public vote mute against target.")
 
 function ulx.unvotemute(calling_ply, target_plys)
 	for _, v in ipairs(target_plys) do
-		if (v:GetPData("votemuted") && v:GetPData("votemuted") != (0 || "0")) then
+		if (v.cc_voting_votemuted) then
 			v:RemovePData("votemuted")
-			ulx.fancyLogAdmin(calling_ply, "#A unmuted #T", target_plys)
+			v.cc_voting_votemuted = nil
+			ulx.fancyLogAdmin(calling_ply, "#A unmuted #T", {v})
 		else
 			ULib.tsayError(calling_ply, v:Nick() .. " is not muted.")
 		end
@@ -192,7 +206,7 @@ unvotemute:defaultAccess(ULib.ACCESS_ADMIN)
 unvotemute:help("Unmute the player")
 
 hook.Add("PlayerSay", "ulxcc_VoteMuted", function (ply)
-	if (ply:GetPData("votemtued") && (ply:GetPData("votemuted") != (0 || "0"))) then
+	if (ply.cc_voting_votemuted) then
 		return ""
 	end
 end)
