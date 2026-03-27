@@ -225,7 +225,7 @@ if (CLIENT) then
 				chat.AddText("Time Copied")
 			end):SetIcon("icon16/clock_edit.png")
 			menu:AddOption("Remove", function ()
-				net.Start("RequestDeletion")
+				net.Start("ulxcc_RequestDeletion")
 					net.WriteString(list:GetLine(line):GetValue(1))
 					net.WriteString(list:GetLine(line):GetValue(2))
 				net.SendToServer()
@@ -322,11 +322,12 @@ elseif (SERVER) then
 	end)
 	net.Receive("ulxcc_RequestDeletion", function (_, ply)
 		if (ply:IsAdmin() || ply:IsUserGroup("operator")) then
-			local sid = net.ReadString()
+			local sid = net.ReadString():gsub("[^%w_:]", "") -- Sanitize to prevent path traversal
 			local name = net.ReadString()
 			local notiGang = {}
-			if (file.Exists("watchlist/" .. sid:gsub(":", "X") .. ".txt", "DATA")) then
-				file.Delete("watchlist/" .. sid:gsub(":", "X") .. ".txt")
+			local safe_sid = sid:gsub(":", "X")
+			if (file.Exists("watchlist/" .. safe_sid .. ".txt", "DATA")) then
+				file.Delete("watchlist/" .. safe_sid .. ".txt")
 			end
 			for _, v in ipairs(player.GetHumans()) do
 				if (v:IsSuperAdmin() || v == ply) then
